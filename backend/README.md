@@ -34,13 +34,47 @@ Copy-Item .env.example .env
 > desarrollo. Configura credenciales propias si necesitas usar R2 o Brevo.
 
 ### 3. Base de Datos y Semillas
+
+Sigue estos tres pasos **en orden** para dejar la base de datos lista:
+
 ```powershell
-# Aplicar las 6 migraciones canónicas
+# Paso 1 — Aplicar las 7 migraciones canónicas (crea todas las tablas y vistas)
 npx prisma migrate deploy
 
-# Cargar catálogos del sistema (planes, roles, permisos, unidades, motivos merma)
+# Paso 2 — Cargar datos: catálogos del sistema + datos de prueba precargados
 npx prisma db seed
+
+# Paso 3 — (Opcional) Regenerar el cliente de Prisma si cambió el schema
+npx prisma generate
 ```
+
+**¿Qué hace cada comando?**
+
+| Comando | Qué hace |
+|---|---|
+| `npx prisma migrate deploy` | Ejecuta las migraciones pendientes de `prisma/migrations/` sobre tu base de datos. No sobrescribe datos existentes; solo crea o modifica tablas faltantes. |
+| `npx prisma db seed` | Ejecuta `prisma/seed.ts`: inserta catálogos del sistema (planes, roles, permisos, unidades, motivos de merma, categorías de gasto, cultivos) **y** los datos de prueba precargados (empresa, usuarios, predios, parcelas, ciclo activo, gastos, cosechas y una venta). Es **repetible**: elimina primero los datos de prueba de corridas anteriores para evitar duplicados. |
+| `npx prisma generate` | Regenera el cliente tipado de Prisma en `node_modules`. Hazlo solo si modificaste `prisma/schema.prisma`. |
+
+> **Nota:** Si `npx prisma db seed` falla con un error de constraint duplicado
+> (`P2002`), es porque quedaron datos de una corrida anterior. Vuelve a correr
+> el seed: la limpieza automática debe resolverlo. Si persiste, vacía las
+> tablas o recrea la base de datos y repite los pasos 1 y 2.
+
+#### 👥 Usuarios de prueba precargados
+
+El seed crea la empresa de prueba **Agropecuaria El Milagro S.P.R. de R.L.**
+con un ciclo de producción activo, gastos, cosechas y una venta. Credenciales
+para iniciar sesión en el frontend o probar la API:
+
+| Rol | Correo | Contraseña | Permisos principales |
+|---|---|---|---|
+| Administrador | `admin.a@e2e-test.com` | `Password123!` | Acceso total (tablero, ciclos, captura, usuarios, reportes) |
+| Capturista de campo | `capturista.a@e2e-test.com` | `Password123!` | Registrar actividades, gastos, cosechas y mermas |
+| Contador | `contador.a@e2e-test.com` | `Password123!` | Gastos, ventas, cobros, reportes y exportaciones |
+
+> ⚠️ Estas cuentas son **solo para desarrollo y pruebas**. Nunca las uses en
+> producción.
 
 ### 4. Ejecutar el Servidor
 ```powershell
